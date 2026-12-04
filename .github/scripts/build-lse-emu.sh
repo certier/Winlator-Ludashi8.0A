@@ -30,13 +30,13 @@ mkdir -p "$(dirname "$OUTPUT")"
     -Wl,-z,now,-z,max-page-size=16384,-soname,liblse_emu.so \
     -o "$OUTPUT" "$SOURCE" -ldl
 
-"$READELF" -h "$OUTPUT" | grep -q 'Machine:.*AArch64'
-"$READELF" -d "$OUTPUT" | grep -q 'libc.so'
-if "$READELF" -d "$OUTPUT" | grep -q 'libc.so.6'; then
+"$READELF" -h "$OUTPUT" | grep -E 'Machine:.*AArch64' >/dev/null
+"$READELF" -d "$OUTPUT" | grep -E 'libc.so' >/dev/null
+if "$READELF" -d "$OUTPUT" | grep -E 'libc.so.6' >/dev/null; then
     echo "Invalid glibc dependency: expected Android Bionic ABI" >&2
     exit 1
 fi
-if "$OBJDUMP" -d "$OUTPUT" | grep -Eiq '^[[:space:]]*[[:xdigit:]]+:[[:space:]]+[[:xdigit:][:space:]]+[[:space:]]+(ldadd|ldclr|ldeor|ldset|ldsmax|ldsmin|ldumax|ldumin|stadd|stclr|steor|stset|cas|casp|swp|ldapr)[a-z]{0,3}[[:space:]]'; then
+if "$OBJDUMP" -d "$OUTPUT" | grep -Ei '^[[:space:]]*[[:xdigit:]]+:[[:space:]]+[[:xdigit:][:space:]]+[[:space:]]+(ldadd|ldclr|ldeor|ldset|ldsmax|ldsmin|ldumax|ldumin|stadd|stclr|steor|stset|cas|casp|swp|ldapr)[a-z]{0,3}[[:space:]]' >/dev/null; then
     echo "ARMv8.1 LSE opcode found in ARMv8.0 compatibility library" >&2
     exit 1
 fi
