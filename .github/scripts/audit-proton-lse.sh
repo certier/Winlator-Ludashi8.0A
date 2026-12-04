@@ -25,20 +25,16 @@ else
     echo "Unsupported Proton archive compression; expected Zstandard or XZ" >&2
     exit 1
 fi
-grep -E '^(\./)?(bin/|lib/wine/aarch64-unix/)' "$WORK/archive-files.txt" > "$WORK/files.txt"
-if [[ ! -s "$WORK/files.txt" ]]; then
-    echo "No bin/ or ARM64EC Unix library files found in Proton 11.0-7 archive" >&2
-    exit 1
-fi
-tar "${TAR_DECOMPRESS[@]}" -xf "$ARCHIVE" -C "$WORK" -T "$WORK/files.txt"
+# Extract the complete WCP. Some tar implementations normalize leading
+# "./" components while processing -T lists, which makes valid members fail
+# with "Not found in archive". Extracting all members also handles WCPs whose
+# payload is stored beneath a top-level directory.
+tar "${TAR_DECOMPRESS[@]}" -xf "$ARCHIVE" -C "$WORK"
 
-# Inspect the host-side emulators too: these binaries are part of the same
-# ARM64EC launch path and must not silently assume a newer ARM architecture.
+# Inspect every extracted package file; readelf below filters to AArch64 ELF
+# objects. This covers root-level and prefixed WCP layouts.
 : > "$WORK/all-files.txt"
-while IFS= read -r relative; do
-    printf '%s\n' "$WORK/$relative" >> "$WORK/all-files.txt"
-done < "$WORK/files.txt"
-
+find "$WORK" -type f ! -name '*.wcp' ! -name '*.dis' -print > "$WORK/all-files.txt"
 for runtime in fexcore box64 wowbox64; do
     case "$runtime" in
         fexcore) runtime_archive="$ROOT/app/src/main/assets/fexcore/fexcore-2611.tzst" ;;
