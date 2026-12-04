@@ -115,7 +115,8 @@ assert "TarCompressorUtils.Type.ZSTD, archiveFile, outFile" in IMAGEFS_INSTALLER
 assert "1ef0bb9efceb2278933b3fa2bfd374999b0d9a7c74045b67b9af8a9b5260f734" in PROTON_AUDIT
 assert 'proton-wine-11.0-7-arm64ec.wcp' in PROTON_AUDIT
 assert "stevenmx2/winlator-imagefs-v2/releases/download/pnew2/" in PROTON_AUDIT
-assert "bin/|lib/wine/aarch64-unix/" in PROTON_AUDIT
+assert 'tar "${TAR_DECOMPRESS[@]}" -xf "$ARCHIVE" -C "$WORK"' in PROTON_AUDIT
+assert 'find "$WORK" -type f ! -name' in PROTON_AUDIT
 assert 'relative="${relative#./}"' in PROTON_AUDIT
 assert "lib/wine/aarch64-unix/ntdll.so" in PROTON_AUDIT
 assert "lib/wine/aarch64-unix/win32u.so" in PROTON_AUDIT
