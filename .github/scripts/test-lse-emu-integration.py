@@ -109,7 +109,7 @@ assert "119463787L" in PROTON_MANAGER
 assert "112607135L" in PROTON_MANAGER
 assert "proton-wine-11.0-7-arm64ec.wcp" in PROTON_MANAGER
 assert "1ef0bb9efceb2278933b3fa2bfd374999b0d9a7c74045b67b9af8a9b5260f734" in PROTON_MANAGER
-assert "expectedPartSize != downloadedPartSize" in PROTON_MANAGER
+assert "downloadedPartSize != expectedPartSize" in PROTON_MANAGER
 assert "verifySha256(output, packageInfo.sha256)" in PROTON_MANAGER
 assert "TarCompressorUtils.Type.ZSTD, archiveFile, outFile" in IMAGEFS_INSTALLER
 assert "1ef0bb9efceb2278933b3fa2bfd374999b0d9a7c74045b67b9af8a9b5260f734" in PROTON_AUDIT
