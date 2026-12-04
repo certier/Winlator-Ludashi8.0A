@@ -51,7 +51,7 @@ pattern='^[[:space:]]*[[:xdigit:]]+:[[:space:]]+[[:xdigit:][:space:]]+[[:space:]
 unsupported_pattern='^[[:space:]]*[[:xdigit:]]+:[[:space:]]+[[:xdigit:][:space:]]+[[:space:]]+(sqrdmlah|sqrdmlsh|ldlar|stllr|ldapur|stlur|sdot|udot|usdot|sudot|ptrue|whilelo|whilelt|cntp|smstart|smstop|cpyp|cpyfp|setp|setfp|stzg|stz2g|st2g|stzgm|ldg|ldgm|stgm|irg|gmi|addg|subg|subp|tagp)[a-z0-9]*[[:space:]]'
 fp16_pattern='(fcvtl2? v[0-9]+\.4s, v[0-9]+\.(4h|8h)|fcvtn2? v[0-9]+\.(4h|8h), v[0-9]+\.4s|(fadd|fsub|fmul|fdiv|fmla|fmls|fmax|fmin|fmaxnm|fminnm|fsqrt|frecpe|frsqrte|fcmeq|fcmge|fcmgt|fcmle|fcmlt|frecps|frsqrts) v[0-9]+\.(4h|8h)|(fcvt|fadd|fsub|fmul|fdiv|fmax|fmin|fsqrt|fmov|fcmp|fcsel) h[0-9]+)'
 # Reject optional post-ARMv8.0 instruction families not covered by the LSE shim.
-sve_sme_pattern='^[[:space:]]*[[:xdigit:]]+:[[:space:]]+[[:xdigit:][:space:]]+[[:space:]]+[a-z0-9.]+[[:space:]].*([[:space:],])(z[0-9]+([.][bhsd])?|p[0-9]+([.][bhsd])?|za[0-9]*([.][bhsd])?|zt0)([[:space:],/]|$)'
+sve_sme_pattern='([[:space:],{])(z[0-9]+|p[0-9]+|za[0-9]*|zt0)([.][bhsd])?([[:space:],/}]|$)'
 pauth_rng_pattern='^[[:space:]]*[[:xdigit:]]+:[[:space:]]+[[:xdigit:][:space:]]+[[:space:]]+(pacia|pacib|autia|autib|paciasp|pacibsp|autiasp|autibsp|xpaci|xpacd|xpaclri|pacga|braa|brab|blraa|blrab|retaa|retab|eretaa|eretab|ldraa|ldrab|straa|strab|ld64b|st64b|st64bv|st64bv0|rndr|rndrrs|rmif|setf8|setf16|cfinv|axflag|xaflag)[a-z0-9]*[[:space:]]'
 crypto_pattern='^[[:space:]]*[[:xdigit:]]+:[[:space:]]+[[:xdigit:][:space:]]+[[:space:]]+(fcmla|fcadd|bfmmla|bfmlalb|bfmlalt|bfdot|bfmlal|sha512h|sha512h2|sha512su0|sha512su1|eor3|rax1|xar|bcax|sm3partw1|sm3partw2|sm4e|sm4ekey)[a-z0-9]*[[:space:]]'
 sb_pattern='^[[:space:]]*[[:xdigit:]]+:[[:space:]]+[[:xdigit:][:space:]]+[[:space:]]+sb[[:space:]]'
