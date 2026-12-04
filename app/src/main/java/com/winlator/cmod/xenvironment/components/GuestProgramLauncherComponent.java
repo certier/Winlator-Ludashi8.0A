@@ -44,13 +44,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.util.List;
 
 public class GuestProgramLauncherComponent extends EnvironmentComponent {
     private String guestExecutable;
     private static int pid = -1;
     private String[] bindingPaths;
-    private EnvVars envVars;
+    private EnvVars envVars = new EnvVars();
     private WineInfo wineInfo;
     private String box64Preset = Box64Preset.COMPATIBILITY;
     private String fexcorePreset = FEXCorePreset.INTERMEDIATE;
@@ -112,6 +113,8 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
 
         if (shortcut != null)
             box64Version = shortcut.getExtra("box64Version", shortcut.container.getBox64Version());
+        if (box64Version == null || box64Version.isEmpty())
+            box64Version = com.winlator.cmod.core.DefaultVersion.BOX64;
 
         // The retired bundled Box64 archive is no longer shipped. Migrate the
         // standard Box64 path only; ARM64EC/WOWBox64 has its own installer.
@@ -165,6 +168,10 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
             wowbox64Version = shortcut.getExtra("box64Version", shortcut.container.getBox64Version());
             fexcoreVersion = shortcut.getExtra("fexcoreVersion", shortcut.container.getFEXCoreVersion());
         }
+        if (wowbox64Version == null || wowbox64Version.isEmpty())
+            wowbox64Version = com.winlator.cmod.core.DefaultVersion.WOWBOX64;
+        if (fexcoreVersion == null || fexcoreVersion.isEmpty())
+            fexcoreVersion = com.winlator.cmod.core.DefaultVersion.FEXCORE;
 
         Log.d("GuestProgramLauncherComponent", "box64Version in use: " + wowbox64Version);
         Log.d("GuestProgramLauncherComponent", "fexcoreVersion in use: " + fexcoreVersion);
@@ -293,6 +300,39 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         return ldPreload;
    }
 
+    /**
+     * Installs the Android Bionic LSE emulator into app-private ImageFS
+     * storage. It is preloaded into ARM64EC Wine/Proton and, when needed,
+     * ARMv8.0 Box64 host processes through Android LD_PRELOAD.
+     */
+    private File installLseEmu() {
+        File destination = new File(environment.getImageFs().getLibDir(), "liblse_emu.so");
+        File temporary = null;
+        try {
+            File parent = destination.getParentFile();
+            if (parent == null) return null;
+            parent.mkdirs();
+            temporary = File.createTempFile("liblse_emu_", ".tmp", parent);
+            try (InputStream input = environment.getContext().getAssets().open("lseemu/liblse_emu.so")) {
+                Files.copy(input, temporary.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (temporary.length() == 0) return null;
+            FileUtils.chmod(temporary, 0755);
+            try {
+                Files.move(temporary.toPath(), destination.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (destination.isFile() && destination.length() > 0) return destination;
+        } catch (Exception e) {
+            Log.e("GuestProgramLauncherComponent", "Unable to install ARMv8.0 LSE compatibility library", e);
+        } finally {
+            if (temporary != null && temporary.exists()) temporary.delete();
+        }
+        return null;
+    }
+
     public Callback<Integer> getTerminationCallback() {
         return terminationCallback;
     }
@@ -322,7 +362,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
     }
 
     public void setEnvVars(EnvVars envVars) {
-        this.envVars = envVars;
+        this.envVars = envVars != null ? envVars : new EnvVars();
     }
 
     public String getBox64Preset() {
@@ -359,7 +399,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
 
         String renderer = GPUInformation.getRenderer(null, null);
 
-        if (renderer.contains("Mali")) 
+        if (renderer != null && renderer.contains("Mali")) 
             execEnvVars.put("BOX64_MMAP32", "0");
 
         if (execEnvVars.get("BOX64_MMAP32").equals("1") && !wineInfo.isArm64EC()) {
@@ -493,6 +533,39 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
             execEnvVars.putAll(this.envVars);
         }
 
+        // Configure FEXCore independently of the preload shim: even if the
+        // helper cannot be loaded, its JIT must not emit host LSE atomics.
+        if (wineInfo.isArm64EC() && !com.winlator.cmod.core.ArmCpuFeatures.has("atomics")) {
+            String fexHostFeatures = execEnvVars.get("FEX_HOSTFEATURES");
+            execEnvVars.put("FEX_HOSTFEATURES",
+                    com.winlator.cmod.core.FexHostFeatures.ensureDisableAtomics(fexHostFeatures));
+            Log.i("GuestProgramLauncherComponent",
+                    "FEXCore host atomics disabled for ARMv8.0 compatibility");
+        }
+
+        // ARM64EC Proton/Wine may also need the Wine-specific MTE STG fallback.
+        // Box64 needs the LSE shim only when the host lacks native atomics.
+        boolean needsLseEmu = wineInfo.isArm64EC()
+                || !com.winlator.cmod.core.ArmCpuFeatures.has("atomics");
+        if (needsLseEmu) {
+            File lseEmu = installLseEmu();
+            if (lseEmu != null) {
+                execEnvVars.put("LD_PRELOAD",
+                        mergePreloadValue(lseEmu.getAbsolutePath(), execEnvVars.get("LD_PRELOAD")));
+                execEnvVars.put("LSE_EMU", "1");
+                execEnvVars.put("LSE_EMU_PATCH", "1");
+                if (wineInfo.isArm64EC()) execEnvVars.put("LSE_EMU_MTE_STG", "1");
+                else execEnvVars.remove("LSE_EMU_MTE_STG");
+                File lseLog = new File(environment.getContext().getFilesDir(), "lse_emu.log");
+                execEnvVars.put("LSE_EMU_LOG", lseLog.getAbsolutePath());
+                Log.i("GuestProgramLauncherComponent",
+                        "ARMv8.0 LSE compatibility shim preloaded for the selected native runtime");
+            } else {
+                Log.w("GuestProgramLauncherComponent",
+                        "ARMv8.0 LSE compatibility asset is unavailable; native runtime will launch without it");
+            }
+        }
+
         // Evaluate on every launch, even when the component DLL cache is unchanged.
         if (container != null) {
             com.winlator.cmod.core.VideoDecoderSettings.apply(execEnvVars,
@@ -503,16 +576,24 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         // Apply after custom environment variables so the saved compatibility option wins.
         // Older Wine builds simply ignore this; the correction lives in ARM64 ntdll.
         if (wineInfo.isArm64EC() && container != null) {
-            boolean ssbs = com.winlator.cmod.core.SsbsSettings.resolve(container.isForceSsbs(),
-                    shortcut != null ? shortcut.getExtra("forceSsbs") : "");
+            boolean hostSupportsSsbs = com.winlator.cmod.core.ArmCpuFeatures.has("ssbs");
+            String ssbsOverride = shortcut != null ? shortcut.getExtra("forceSsbs") : "";
+            boolean ssbs = com.winlator.cmod.core.SsbsSettings.resolve(
+                    container.isForceSsbs(), ssbsOverride, hostSupportsSsbs);
             execEnvVars.put("WINE_FORCE_SSBS", ssbs ? "1" : "0");
+            if (!hostSupportsSsbs) {
+                Log.i("GuestProgramLauncherComponent",
+                        "WINE_FORCE_SSBS disabled because the host CPU does not advertise SSBS");
+            }
         }
 
         configureDisplayXEnvironment(execEnvVars, container, shortcut);
 
-        String emulator = container.getEmulator();
-        if (shortcut != null)
-            emulator = shortcut.getExtra("emulator", container.getEmulator());
+        String emulator = container != null ? container.getEmulator() : null;
+        if (shortcut != null && container != null)
+            emulator = shortcut.getExtra("emulator", emulator);
+        if (emulator == null || emulator.isEmpty())
+            emulator = Container.DEFAULT_EMULATOR;
 
         String command = "";
         String overriddenCommand = execEnvVars.get("GUEST_PROGRAM_LAUNCHER_COMMAND");
@@ -525,7 +606,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         else {
             if (wineInfo.isArm64EC()) {
                 command = winePath + "/" + guestExecutable;
-                if (emulator.toLowerCase().equals("fexcore"))
+                if (emulator.equalsIgnoreCase("FEXCore"))
                     execEnvVars.put("HODLL", "libwow64fex.dll");
                 else
                     execEnvVars.put("HODLL", "wowbox64.dll");

@@ -26,7 +26,7 @@ public abstract class ProtonPackageManager {
     private static final String RELEASE_BASE_URL = "https://github.com/Other-backup/winlator-imagefs/releases/download/protons-zst-latest/";
     private static final String RELEASE_NEW_BASE_URL = "https://github.com/Other-backup/winlator-imagefs-v2/releases/download/c/";
     private static final String RELEASE_D_BASE_URL = "https://github.com/Other-backup/winlator-imagefs-v2/releases/download/d/";
-    private static final String RELEASE_PNEW_BASE_URL = "https://github.com/Other-backup/winlator-imagefs-v2/releases/download/pnew2/";
+    private static final String RELEASE_PNEW_BASE_URL = "https://github.com/stevenmx2/winlator-imagefs-v2/releases/download/pnew2/";
     private static final OkHttpClient HTTP = new OkHttpClient();
 
     public static class PackageInfo {
@@ -72,6 +72,10 @@ public abstract class ProtonPackageManager {
             new PackageInfo("proton-11.0-7-arm64ec", "Proton 11.0-7 arm64ec", "proton-wine-11.0-7-arm64ec.wcp",
                     new long[]{112607135L}, RELEASE_PNEW_BASE_URL + "proton-wine-11.0-7-arm64ec.wcp",
                     "1ef0bb9efceb2278933b3fa2bfd374999b0d9a7c74045b67b9af8a9b5260f734"),
+            new PackageInfo("proton-11.0-14.1-arm64ec", "DroidDeck Proton 11.0-14.1 arm64ec (experimental WCP)", "DroidDeck-proton-11.0-14.1-arm64ec.wcp",
+                    new long[]{119463787L},
+                    "https://github.com/The412Banner/proton-wine/releases/download/build-bionic-layers-20261129-v19/DroidDeck-proton-11.0-14.1-arm64ec.wcp",
+                    "c968d9c66c2923ad9761f6bfb754e02e1dfe188222777f807a7425607b2f2ea5"),
             new PackageInfo("proton-10-arm64ec", "Proton 10 arm64ec (Legacy)", "proton-10-arm64ec.tar.zst",
                     new long[]{52428800L, 52428800L, 52428800L, 52428800L, 7195940L})
     );

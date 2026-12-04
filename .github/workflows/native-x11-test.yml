@@ -31,6 +31,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'ndk;29.0.14206865'
       - name: Build dependencies
         run: |
           sudo apt-get update
@@ -131,6 +136,8 @@ jobs:
           LUDASHI_KEYSTORE_B64: ${{ secrets.LUDASHI_KEYSTORE_B64 }}
           LUDASHI_STORE_PASSWORD: ${{ secrets.LUDASHI_STORE_PASSWORD }}
         run: bash app/src/main/scripts/prepare-upstream-signing.sh
+      - name: Build Android Bionic ARMv8.0 LSE compatibility library
+        run: bash .github/scripts/build-lse-emu.sh
       - name: Build and verify the experimental APK
         run: |
           chmod +x gradlew
