@@ -133,6 +133,14 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'ndk;29.0.14206865'
+
+      - name: Build Android Bionic ARMv8.0 LSE compatibility library
+        run: bash .github/scripts/build-lse-emu.sh
+
       - name: Cache native shader tools
         uses: actions/cache@v4
         with:

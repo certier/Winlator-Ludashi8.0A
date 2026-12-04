@@ -68,7 +68,7 @@ public class Container {
     private String cpuListWoW64;
     private boolean syncCpuTopology = false;
     private String desktopTheme = WineThemeManager.DEFAULT_DESKTOP_THEME;
-    private String fexcoreVersion;
+    private String fexcoreVersion = DefaultVersion.FEXCORE;
     private String fexcorePreset = FEXCorePreset.INTERMEDIATE;
     private String box64Preset = Box64Preset.COMPATIBILITY;
     private File rootDir;
@@ -79,7 +79,7 @@ public class Container {
     private int primaryController = 1;
     private String controllerMapping = new String(new char[XrControllerMapping.values().length]);
     private String box64Version;
-    private String emulator;
+    private String emulator = DEFAULT_EMULATOR;
     private boolean exclusiveXInput = true;
     private boolean forceSsbs = true;
     private ContainerManager containerManager;
@@ -400,7 +400,7 @@ public class Container {
     }
 
     public void setFEXCoreVersion(String version) {
-        this.fexcoreVersion = version;
+        this.fexcoreVersion = version != null && !version.isEmpty() ? version : DefaultVersion.FEXCORE;
     }
 
     public String getFEXCoreVersion() {
@@ -428,7 +428,7 @@ public class Container {
     public void setBox64Version(String version) { this.box64Version = version; }
 
     public void setEmulator(String emulator) {
-        this.emulator = emulator;
+        this.emulator = emulator != null && !emulator.isEmpty() ? emulator : DEFAULT_EMULATOR;
     }
 
     public String getEmulator() {
