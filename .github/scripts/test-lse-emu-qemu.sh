@@ -54,6 +54,7 @@ int main(void) {
     while (repetitions-- > 0) old = add_once(&value, operand);
     if (old != 14 || value != 17) return 11;
 
+    value = 8; // Reset after the LDADD loop before testing successful CAS.
     u64 expected = 8, desired = 12;
     __asm__ volatile("casal %x[expected], %x[desired], [%[address]]"
                      : [expected] "+r"(expected)
@@ -256,10 +257,14 @@ for instruction in ldaddal casal swpal ldapr ldset ldclral ldeoral ldaddalb ldad
     }
 done
 
+set +e
 "$QEMU" -cpu cortex-a57 -L /usr/aarch64-linux-gnu \
     -E "LD_PRELOAD=$LIB" -E LSE_EMU=1 -E LSE_EMU_PATCH=1 -E LSE_EMU_MTE_STG=1 -E LSE_EMU_STATS=1 -E FEX_HOSTFEATURES=disablesve -E "LSE_EMU_LOG=$WORK/lse.log" \
     "$PROGRAM" 2>&1 | tee "$LOG"
-
+qemu_status=${PIPESTATUS[0]}
+set -e
+cat "$WORK/lse.log" || true
+if [[ "$qemu_status" -ne 0 ]]; then exit "$qemu_status"; fi
 grep -q "LSE atomic family, size, ordering, LDAPR and MTE STG emulation passed" "$LOG"
 grep -Eq 'traps=[1-9][0-9]*' "$LOG"
 grep -Eq 'patched=[1-9][0-9]*' "$LOG"
